@@ -3,7 +3,8 @@
 use eframe::egui;
 
 pub use egui_phosphor::regular::{
-    CHECK, CHECK_CIRCLE, COPY, FLOPPY_DISK, FOLDER_OPEN, SPARKLE, WARNING_CIRCLE,
+    ARROWS_CLOCKWISE, CHECK, CHECK_CIRCLE, COPY, FLOPPY_DISK, MICROPHONE, SPARKLE, WARNING_CIRCLE,
+    WAVEFORM, X,
 };
 
 /// Registra la fuente de íconos junto a las fuentes por defecto de egui.

@@ -5,6 +5,7 @@ use ogg_scribe::audio;
 use ogg_scribe::service::{JobEvent, TranscriptionRequest, TranscriptionService};
 use ogg_scribe::transcription::{Language, ModelDownloader, TranscriptionOptions, WhisperModel};
 
+use super::attachment_field::{Attachment, AttachmentAction, AttachmentField};
 use super::file_actions;
 use super::icons;
 use super::job_status::JobStatus;
@@ -15,7 +16,7 @@ const SUCCESS_COLOR: Color32 = Color32::from_rgb(46, 160, 67);
 pub struct App {
     service: TranscriptionService,
     downloader: ModelDownloader,
-    audio_path: Option<PathBuf>,
+    attachment: Option<Attachment>,
     language: Language,
     model: WhisperModel,
     status: JobStatus,
@@ -37,7 +38,7 @@ impl App {
         let mut app = Self {
             service,
             downloader,
-            audio_path: None,
+            attachment: None,
             language: Language::default(),
             model: WhisperModel::default(),
             status: JobStatus::default(),
@@ -71,7 +72,7 @@ impl App {
 
     fn select_audio(&mut self, path: PathBuf) {
         if audio::is_supported(&path) {
-            self.audio_path = Some(path);
+            self.attachment = Some(Attachment::from_path(&path));
             self.notice = None;
             self.status = JobStatus::Idle;
         } else {
@@ -80,7 +81,7 @@ impl App {
     }
 
     fn start_transcription(&mut self) {
-        let Some(audio_path) = self.audio_path.clone() else {
+        let Some(audio_path) = self.attachment.as_ref().map(|a| a.path.clone()) else {
             return;
         };
         self.transcript.clear();
@@ -96,26 +97,21 @@ impl App {
     }
 
     fn file_section(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            let enabled = !self.status.is_running();
-            let button = egui::Button::new(format!("{} Elegir archivo…", icons::FOLDER_OPEN));
-            if ui.add_enabled(enabled, button).clicked()
-                && let Some(path) = file_actions::pick_audio_file()
-            {
-                self.select_audio(path);
-            }
-            match &self.audio_path {
-                Some(path) => {
-                    let name = path.file_name().unwrap_or_default().to_string_lossy();
-                    ui.label(RichText::new(name).strong());
-                }
-                None => {
-                    ui.label(
-                        RichText::new("o arrastra aquí una nota de voz (.ogg / .opus)").weak(),
-                    );
+        let action = AttachmentField::new(self.attachment.as_ref())
+            .enabled(!self.status.is_running())
+            .show(ui);
+        match action {
+            AttachmentAction::Browse => {
+                if let Some(path) = file_actions::pick_audio_file() {
+                    self.select_audio(path);
                 }
             }
-        });
+            AttachmentAction::Remove => {
+                self.attachment = None;
+                self.status = JobStatus::Idle;
+            }
+            AttachmentAction::None => {}
+        }
     }
 
     fn settings_section(&mut self, ui: &mut egui::Ui) {
@@ -162,7 +158,7 @@ impl App {
     }
 
     fn action_section(&mut self, ui: &mut egui::Ui) {
-        let can_start = self.audio_path.is_some() && !self.status.is_running();
+        let can_start = self.attachment.is_some() && !self.status.is_running();
         let button =
             egui::Button::new(RichText::new(format!("{} Transcribir", icons::SPARKLE)).size(16.0))
                 .min_size(egui::vec2(160.0, 34.0));
@@ -209,7 +205,7 @@ impl App {
                 {
                     self.notice = match file_actions::save_transcript(
                         &self.transcript,
-                        self.audio_path.as_deref(),
+                        self.attachment.as_ref().map(|a| a.path.as_path()),
                     ) {
                         Ok(Some(path)) => Some(format!("Guardado en {}", path.display())),
                         Ok(None) => None,
