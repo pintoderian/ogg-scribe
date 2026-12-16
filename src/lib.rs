@@ -5,6 +5,7 @@
 
 pub mod audio;
 pub mod error;
+pub mod service;
 pub mod transcription;
 
 pub use error::{AppError, AppResult};
