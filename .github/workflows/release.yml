@@ -1,20 +1,24 @@
-name: build
+# Publicación: sólo al subir un tag v*. No repite fmt/clippy/tests, que ya
+# pasaron en ci.yml para ese commit; sólo compila y adjunta los binarios.
+name: release
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
-  pull_request:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  compilar:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - name: linux-x86_64
@@ -28,13 +32,9 @@ jobs:
             binary: ogg-scribe
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-
-      - uses: Swatinem/rust-cache@v2
 
       - name: Dependencias de sistema (Linux)
         if: runner.os == 'Linux'
@@ -43,24 +43,14 @@ jobs:
           sudo apt-get install -y cmake clang libxkbcommon-dev libwayland-dev \
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev
 
-      - name: Formato
-        run: cargo fmt --check
-
-      - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: Tests
-        run: cargo test
-
       - name: Compilar release
-        run: cargo build --release
+        run: cargo build --release --locked --bin ogg-scribe
 
       - name: Empaquetar
         shell: bash
         run: |
           mkdir dist
-          cp target/release/${{ matrix.binary }} dist/
-          cp README.md LICENSE dist/
+          cp target/release/${{ matrix.binary }} README.md LICENSE dist/
           cd dist
           if [ "$RUNNER_OS" = "Windows" ]; then
             7z a ../ogg-scribe-${{ matrix.name }}.zip .
@@ -68,13 +58,8 @@ jobs:
             tar czf ../ogg-scribe-${{ matrix.name }}.tar.gz .
           fi
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ogg-scribe-${{ matrix.name }}
-          path: ogg-scribe-${{ matrix.name }}.*
-
-      - name: Publicar release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publicar en la release
         uses: softprops/action-gh-release@v2
         with:
           files: ogg-scribe-${{ matrix.name }}.*
+          generate_release_notes: true

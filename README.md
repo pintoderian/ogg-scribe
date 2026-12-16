@@ -207,7 +207,14 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-GitHub Actions compila para Linux, Windows y macOS y adjunta los binarios a la release.
+Integración continua en GitHub Actions, pensada para gastar pocos minutos:
+
+| Workflow | Cuándo corre | Qué hace |
+| --- | --- | --- |
+| `ci.yml` | Push a `main` o PR **que cambie código** (`src/`, `examples/`, `Cargo.*`) | Formato, clippy y tests sólo en Linux, sin compilar release |
+| `release.yml` | Sólo al subir un tag `v*` | Compila release para Linux, Windows y macOS y adjunta los binarios a la release |
+
+Cambios en el README, las capturas u otros documentos no ejecutan nada.
 
 ## Licencia
 
