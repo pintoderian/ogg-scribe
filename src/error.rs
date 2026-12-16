@@ -16,6 +16,9 @@ pub enum AppError {
     #[error("El archivo no es un Ogg/Opus válido: {0}")]
     InvalidAudio(String),
 
+    #[error("Error al decodificar Opus: {0}")]
+    Decode(#[from] opus::Error),
+
     #[error("El audio está vacío")]
     EmptyAudio,
 
