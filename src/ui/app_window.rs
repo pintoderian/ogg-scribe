@@ -262,3 +262,63 @@ impl eframe::App for App {
         });
     }
 }
+
+/// Genera las capturas del README renderizando la interfaz sin pantalla.
+/// Se ejecuta a mano: `cargo test --release capturas -- --ignored`.
+#[cfg(test)]
+mod capturas {
+    use std::path::{Path, PathBuf};
+    use std::time::Duration;
+
+    use egui_kittest::Harness;
+
+    use super::*;
+
+    const OUTPUT_DIR: &str = "docs/capturas";
+    const WINDOW_SIZE: [f32; 2] = [720.0, 640.0];
+
+    fn harness(setup: impl FnOnce(&mut App)) -> Harness<'static, App> {
+        let mut harness = Harness::builder()
+            .with_size(WINDOW_SIZE)
+            .with_pixels_per_point(2.0)
+            .wgpu()
+            .build_eframe(|cc| {
+                let mut app = App::new(cc, None);
+                setup(&mut app);
+                app
+            });
+        harness.run();
+        harness
+    }
+
+    fn save(harness: &mut Harness<'_, App>, name: &str) {
+        let image = harness.render().expect("no se pudo renderizar la ventana");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(OUTPUT_DIR)
+            .join(format!("{name}.png"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        image.save(&path).expect("no se pudo guardar la captura");
+    }
+
+    #[test]
+    #[ignore = "genera imágenes para el README"]
+    fn capturas_readme() {
+        let mut inicio = harness(|_| {});
+        save(&mut inicio, "inicio");
+
+        let mut transcrito = harness(|app| {
+            app.attachment = Some(Attachment {
+                path: PathBuf::from("PTT-20261216-WA0007.ogg"),
+                file_name: "PTT-20261216-WA0007.ogg".into(),
+                size_bytes: 48_128,
+                duration: Some(Duration::from_secs(14)),
+            });
+            app.status = JobStatus::Done("Listo: 0:14 de audio transcritos en 2.3 s".into());
+            app.transcript = "Hola, ¿cómo estás? Te escribo para confirmar la reunión de \
+                mañana a las diez. Lleva por favor los documentos que revisamos la semana \
+                pasada y avísame si hay algún cambio. ¡Gracias!"
+                .into();
+        });
+        save(&mut transcrito, "transcripcion");
+    }
+}
