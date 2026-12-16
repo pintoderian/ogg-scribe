@@ -14,9 +14,16 @@ name = "ogg_scribe"
 path = "src/lib.rs"
 
 [dependencies]
+dirs = "7.0.0"
 ogg = "0.9.2"
 opus = "0.4.0"
 thiserror = "2.0.21"
+ureq = "3.6.0"
+whisper-rs = "0.16.0"
+
+# En macOS se usa la GPU (Metal) para acelerar la transcripción.
+[target.'cfg(target_os = "macos")'.dependencies]
+whisper-rs = { version = "0.16.0", features = ["metal"] }
 
 [profile.release]
 opt-level = 3

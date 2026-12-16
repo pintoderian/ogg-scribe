@@ -22,8 +22,26 @@ pub enum AppError {
     #[error("El audio está vacío")]
     EmptyAudio,
 
+    #[error("No se pudo descargar el modelo: {0}")]
+    Download(String),
+
     #[error("Error de E/S: {0}")]
     Io(#[from] std::io::Error),
+
+    #[error("Error del motor de transcripción: {0}")]
+    Transcription(String),
 }
 
 pub type AppResult<T> = Result<T, AppError>;
+
+impl From<whisper_rs::WhisperError> for AppError {
+    fn from(error: whisper_rs::WhisperError) -> Self {
+        Self::Transcription(error.to_string())
+    }
+}
+
+impl From<ureq::Error> for AppError {
+    fn from(error: ureq::Error) -> Self {
+        Self::Download(error.to_string())
+    }
+}
