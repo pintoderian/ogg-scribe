@@ -1,0 +1,80 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            binary: ogg-scribe
+          - name: windows-x86_64
+            os: windows-latest
+            binary: ogg-scribe.exe
+          - name: macos-arm64
+            os: macos-latest
+            binary: ogg-scribe
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Dependencias de sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake clang libxkbcommon-dev libwayland-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev
+
+      - name: Formato
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test
+
+      - name: Compilar release
+        run: cargo build --release
+
+      - name: Empaquetar
+        shell: bash
+        run: |
+          mkdir dist
+          cp target/release/${{ matrix.binary }} dist/
+          cp README.md LICENSE dist/
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a ../ogg-scribe-${{ matrix.name }}.zip .
+          else
+            tar czf ../ogg-scribe-${{ matrix.name }}.tar.gz .
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogg-scribe-${{ matrix.name }}
+          path: ogg-scribe-${{ matrix.name }}.*
+
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ogg-scribe-${{ matrix.name }}.*
