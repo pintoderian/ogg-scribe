@@ -1,0 +1,30 @@
+# Compilación de Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Modelos de Whisper y descargas parciales (se descargan en tiempo de ejecución)
+*.bin
+*.part
+models/
+
+# Audios de prueba (pueden contener información privada)
+*.ogg
+*.opus
+*.oga
+*.wav
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Variables de entorno locales
+.env
+.env.*
