@@ -13,10 +13,17 @@ categories = ["multimedia::audio", "gui"]
 name = "ogg_scribe"
 path = "src/lib.rs"
 
+[[bin]]
+name = "ogg-scribe"
+path = "src/main.rs"
+
 [dependencies]
 dirs = "7.0.0"
+eframe = "0.38.1"
+egui-phosphor = "0.15.0"
 ogg = "0.9.2"
 opus = "0.4.0"
+rfd = "0.18.0"
 thiserror = "2.0.21"
 ureq = "3.6.0"
 whisper-rs = "0.16.0"
@@ -30,6 +37,3 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = true
-
-[dev-dependencies]
-egui_kittest = { version = "0.38.1", features = ["eframe", "wgpu", "snapshot"] }
